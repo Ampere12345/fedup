@@ -1,0 +1,221 @@
+import React, { useState } from "react";
+
+// Single-file React app component for Mikejay Ventures
+// Save this as App.jsx (or index.jsx) and deploy to GitHub Pages / Vercel / Netlify.
+
+export default function App() {
+  const [route, setRoute] = useState("welcome"); // welcome, create, home, about, contact
+  const [dark, setDark] = useState(false);
+  const [user, setUser] = useState({ fullName: "", username: "" });
+  const [form, setForm] = useState({ fullName: "", username: "", location: "", reason: "", password: "" });
+  const [errors, setErrors] = useState({});
+
+  const goods = [
+    "Doorlock","Claw Hammer","Glues","Pincers","Spanners","Knapsack Sprayer",
+    "Mason Chisel","Carpenter Chisel","Maul Hammer","Door Cylinders","Door Hinges","Paint Brushes and Rollers",
+    "Container Locks","Saws","Padlocks","Tiles Cutters","Mallets","Screws, Bolts and Nuts",
+    "Silicon","Levels","Drawer Locks","Masking Tape","Selo Tape"
+  ];
+
+  function nav(to){
+    setRoute(to);
+  }
+
+  function validateAndCreate(e){
+    e.preventDefault();
+    const newErrors = {};
+    if(!form.fullName.trim()) newErrors.fullName = "Full name required";
+    if(!form.username.trim()) newErrors.username = "Username required";
+    if(!form.location.trim()) newErrors.location = "Location required";
+    if(!form.reason.trim()) newErrors.reason = "Choose a reason";
+    if(!form.password || form.password.length < 4) newErrors.password = "Password must be at least 4 chars";
+    setErrors(newErrors);
+    if(Object.keys(newErrors).length === 0){
+      setUser({ fullName: form.fullName.trim(), username: form.username.trim() });
+      setRoute("home");
+    }
+  }
+
+  // Page wrappers
+  const AppShell = ({children, pageStyle={}}) => (
+    <div className={dark ? "app dark" : "app"} style={{minHeight: '100vh', display: 'flex', flexDirection: 'column', ...pageStyle}}>
+      <header style={{display:'flex', justifyContent:'space-between', alignItems:'center', padding:'10px 20px'}}>
+        <div style={{display:'flex', alignItems:'center', gap:12}}>
+          <button aria-label="Toggle theme" onClick={() => setDark(!dark)} className="theme-btn">{dark ? 'Light' : 'Dark'}</button>
+        </div>
+
+        <div style={{display:'flex', alignItems:'center', gap:10}}>
+          <div style={{textAlign:'right'}}>
+            <div style={{fontWeight:700}}>{user.username ? user.username : ''}</div>
+            <div style={{position:'relative'}}>
+              <button className="menu-btn" onClick={(ev)=>{
+                const next = ev.currentTarget.getAttribute('data-open') === '1' ? null : '1';
+                ev.currentTarget.setAttribute('data-open', next ? '1' : '0');
+                // Show a tiny dropdown by toggling route; simpler: open inline menu
+                const menu = document.getElementById('top-menu');
+                if(menu) menu.style.display = next ? 'block': 'none';
+              }}>☰</button>
+              <div id="top-menu" style={{position:'absolute', right:0, top:'30px', display:'none', background: dark ? '#222' : '#fff', border:'1px solid #ccc', padding:8, borderRadius:6, minWidth:120, zIndex:50}}>
+                <button className="linkish" onClick={()=>{nav('about'); document.getElementById('top-menu').style.display='none';}}>About</button>
+                <button className="linkish" onClick={()=>{nav('contact'); document.getElementById('top-menu').style.display='none';}}>Contact us</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main style={{flex:1}}>
+        {children}
+      </main>
+
+      <footer style={{padding:12, textAlign:'center', borderTop: '1px solid rgba(0,0,0,0.08)'}}>
+        <small>Created by Frimpong Jeffrey</small>
+      </footer>
+    </div>
+  );
+
+  // Pages
+  const Welcome = () => (
+    <div style={{height:'calc(100vh - 120px)', display:'grid', placeItems:'center'}}>
+      <div className="welcome-card">
+        <h1 className="welcome-title">MIKEJAY VENTURES</h1>
+        <button className="cta" onClick={()=>nav('create')}>Create account</button>
+      </div>
+    </div>
+  );
+
+  const CreateAccount = () => (
+    <div style={{display:'flex', justifyContent:'center', paddingTop:30}}>
+      <form className="create-form" onSubmit={validateAndCreate}>
+        <h2 style={{fontStyle:'italic', fontWeight:800}}>Create account</h2>
+
+        <label>Full name
+          <input value={form.fullName} onChange={e=>setForm({...form, fullName:e.target.value})} />
+          {errors.fullName && <div className='err'>{errors.fullName}</div>}
+        </label>
+
+        <label>Preferred username
+          <input value={form.username} onChange={e=>setForm({...form, username:e.target.value})} />
+          {errors.username && <div className='err'>{errors.username}</div>}
+        </label>
+
+        <label>Location
+          <input value={form.location} onChange={e=>setForm({...form, location:e.target.value})} />
+          {errors.location && <div className='err'>{errors.location}</div>}
+        </label>
+
+        <fieldset style={{border:'none', padding:0}}>
+          <legend style={{fontWeight:700}}>Reason for account</legend>
+          <label className='radio'><input type="radio" name="reason" value="I want to patronize goods" checked={form.reason==='I want to patronize goods'} onChange={e=>setForm({...form, reason:e.target.value})}/> I want to patronize goods</label>
+          <label className='radio'><input type="radio" name="reason" value="I am glancing through your collections" checked={form.reason==='I am glancing through your collections'} onChange={e=>setForm({...form, reason:e.target.value})}/> I am glancing through your collections</label>
+          {errors.reason && <div className='err'>{errors.reason}</div>}
+        </fieldset>
+
+        <label>Password
+          <input type="password" value={form.password} onChange={e=>setForm({...form, password:e.target.value})} />
+          {errors.password && <div className='err'>{errors.password}</div>}
+        </label>
+
+        <button className="cta small" type="submit">Create account</button>
+      </form>
+    </div>
+  );
+
+  const Home = () => (
+    <div style={{padding:20}}>
+      <h2 style={{marginBottom:8}}>Welcome{user.fullName ? `, ${user.fullName}` : ''}!</h2>
+      <div className="goods-grid">
+        {goods.map((g, i)=> (
+          <div key={i} className="good-card">
+            <div className="good-title">{g.toUpperCase()}</div>
+            <div className="price">Affordable price</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  const About = () => (
+    <div style={{padding:20}}>
+      <button className='back' onClick={()=>nav('home')}>← Home</button>
+      <div style={{marginTop:12}}>
+        <h3>At Mikejay ventures, our mission is to deliver high-quality products and services that elevate your experience. We are committed to excellence, integrity, and customer satisfaction. Our team of dedicated professionals is passionate about what they do and strives to exceed your expectations every time.</h3>
+
+        <h4>Our Services</h4>
+        <p>We offer a range of services designed to cater to diverse needs:</p>
+        <p>- All these services falls under one umbrella, delivering hardwares such as doorlocks, claw hammers, glues, pincers, spinners and other such tools and materials</p>
+
+        <h4>Why Choose Us?</h4>
+        <ul>
+          <li>Expert Team: Our skilled professionals bring years of experience and knowledge to the table.</li>
+          <li>Customer-Centric Approach: We prioritize your needs and work tirelessly to ensure your satisfaction.</li>
+          <li>Quality Assurance: We adhere to the highest standards in all our offerings, ensuring top-notch quality.</li>
+        </ul>
+      </div>
+    </div>
+  );
+
+  const Contact = () => (
+    <div style={{padding:20}}>
+      <button className='back' onClick={()=>nav('home')}>← Home</button>
+      <div style={{marginTop:12}}>
+        <h3>If you have any inquiries or require assistance, please don’t hesitate to reach out:</h3>
+        <p>- Email: Mikejay82@gmail.com</p>
+        <p>- Phone: 0243905338 / 0594854532</p>
+        <p>- WhatsApp: http://wa.me/+233243905338</p>
+        <p>Thank you for considering Mikejay ventures. We look forward to serving you!</p>
+      </div>
+    </div>
+  );
+
+  // Determine background tint for home page
+  const pageStyle = route === 'home' ? { background: 'linear-gradient(120deg,#6b4f3b80,#a67c5980)', color:'#111' } : {};
+
+  return (
+    <AppShell pageStyle={pageStyle}>
+      {route === 'welcome' && <Welcome />}
+      {route === 'create' && <CreateAccount />}
+      {route === 'home' && <Home />}
+      {route === 'about' && <About />}
+      {route === 'contact' && <Contact />}
+
+      {/* Minimal styles scoped to this component - when integrating, move to CSS file */}
+      <style jsx>{`
+        .welcome-card{ background: linear-gradient(180deg, rgba(255,250,200,0.9), rgba(255,240,150,0.85)); padding:40px; border-radius:18px; box-shadow: 0 10px 30px rgba(0,0,0,0.12); backdrop-filter: blur(6px); text-align:center }
+        .welcome-title{ font-family: 'Segoe UI', Roboto, Arial, sans-serif; letter-spacing:6px; font-size:42px; margin:0 0 18px 0 }
+        .cta{ background:#f59e0b; border:none; padding:10px 18px; border-radius:10px; font-weight:800; cursor:pointer }
+        .cta.small{ padding:8px 14px }
+
+        .create-form{ width:360px; background: rgba(255,255,255,0.9); padding:22px; border-radius:14px; box-shadow:0 6px 22px rgba(0,0,0,0.08); font-family: 'Georgia', 'Times New Roman', serif; font-style: italic }
+        .create-form label{ display:block; margin-bottom:12px }
+        .create-form input{ width:100%; padding:8px; margin-top:6px; border-radius:6px; border:1px solid #ddd }
+        .radio{ display:block; margin:6px 0 }
+        .err{ color:#b91c1c; font-size:12px }
+
+        .goods-grid{ display:grid; grid-template-columns: repeat(3,1fr); gap:14px }
+        .good-card{ padding:14px; border-radius:10px; background: rgba(255,255,255,0.8); box-shadow: 0 6px 18px rgba(0,0,0,0.06); text-align:center }
+        .good-title{ font-weight:900; font-family: 'Segoe UI', Tahoma, sans-serif; font-size:14px; letter-spacing:1px }
+        .price{ margin-top:8px; font-weight:600 }
+
+        .theme-btn{ padding:8px 10px; border-radius:8px; border:1px solid rgba(0,0,0,0.06); cursor:pointer }
+        .menu-btn{ padding:6px 8px; border-radius:6px; border:1px solid rgba(0,0,0,0.06); cursor:pointer }
+        .linkish{ display:block; width:100%; text-align:left; padding:6px 8px; border:none; background:transparent; cursor:pointer }
+
+        .back{ background:transparent; border:none; padding:6px 8px; cursor:pointer }
+
+        /* Dark theme tweaks */
+        .dark{ background:#0b0b0b; color:#ddd }
+        .dark .create-form{ background: rgba(20,20,20,0.85); color:#eee }
+        .dark .good-card{ background: rgba(30,30,30,0.85) }
+
+        @media (max-width:900px){
+          .goods-grid{ grid-template-columns: repeat(2,1fr) }
+        }
+        @media (max-width:600px){
+          .goods-grid{ grid-template-columns: repeat(1,1fr) }
+          .create-form{ width:92% }
+        }
+      `}</style>
+    </AppShell>
+  );
+}
